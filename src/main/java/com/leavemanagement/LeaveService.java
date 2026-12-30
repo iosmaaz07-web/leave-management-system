@@ -43,6 +43,24 @@ public class LeaveService {
         return leaves.findByEmployeeIdOrderByStartDateDesc(employeeId).stream().map(LeaveView::of).toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<LeaveView> findPending() {
+        return leaves.findByStatusOrderByCreatedAtAsc(LeaveStatus.PENDING).stream().map(LeaveView::of).toList();
+    }
+
+    public LeaveView decide(Long requestId, DecisionInput in) {
+        LeaveRequest request = leaves.findForUpdate(requestId).orElseThrow(
+                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Leave request not found"));
+        try {
+            request.decide(in.decision(), in.comment());
+        } catch (IllegalStateException e) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage());
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
+        }
+        return LeaveView.of(request);
+    }
+
     private ResponseStatusException notFound() {
         return new ResponseStatusException(HttpStatus.NOT_FOUND, "Employee not found");
     }

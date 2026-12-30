@@ -34,6 +34,11 @@ public class LeaveRequest {
     @Column(nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
 
+    @Column(length = 500)
+    private String managerComment;
+
+    private Instant decidedAt;
+
     protected LeaveRequest() {}
 
     public LeaveRequest(Employee employee, LeaveType type, LocalDate startDate, LocalDate endDate, String reason) {
@@ -44,6 +49,24 @@ public class LeaveRequest {
         this.reason = reason;
     }
 
+    /** Only PENDING -> APPROVED or PENDING -> REJECTED is allowed. */
+    public void decide(LeaveStatus decision, String comment) {
+        if (status != LeaveStatus.PENDING) {
+            throw new IllegalStateException("Request has already been " + status.name().toLowerCase());
+        }
+        if (decision == LeaveStatus.PENDING) {
+            throw new IllegalArgumentException("Decision must be APPROVED or REJECTED");
+        }
+        if (decision == LeaveStatus.REJECTED && (comment == null || comment.isBlank())) {
+            throw new IllegalArgumentException("A comment is required when rejecting");
+        }
+        status = decision;
+        managerComment = comment == null || comment.isBlank() ? null : comment.trim();
+        decidedAt = Instant.now();
+    }
+
+    public String getManagerComment() { return managerComment; }
+    public Instant getDecidedAt() { return decidedAt; }
     public Long getId() { return id; }
     public Employee getEmployee() { return employee; }
     public LeaveType getType() { return type; }

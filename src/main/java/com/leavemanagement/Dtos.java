@@ -24,11 +24,17 @@ public final class Dtos {
             @NotNull @FutureOrPresent LocalDate endDate,
             @NotBlank @Size(max = 500) String reason) {}
 
+    public record DecisionInput(
+            @NotNull LeaveStatus decision,
+            @Size(max = 500) String comment) {}
+
     public record LeaveView(Long id, Long employeeId, LeaveType type, LocalDate startDate,
-                            LocalDate endDate, String reason, LeaveStatus status, Instant createdAt) {
+                            LocalDate endDate, String reason, LeaveStatus status, Instant createdAt,
+                            String employeeName, String managerComment, Instant decidedAt) {
         static LeaveView of(LeaveRequest l) {
             return new LeaveView(l.getId(), l.getEmployee().getId(), l.getType(), l.getStartDate(),
-                    l.getEndDate(), l.getReason(), l.getStatus(), l.getCreatedAt());
+                    l.getEndDate(), l.getReason(), l.getStatus(), l.getCreatedAt(),
+                    l.getEmployee().getName(), l.getManagerComment(), l.getDecidedAt());
         }
     }
 }
